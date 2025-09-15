@@ -11,6 +11,7 @@ logger = logging.getLogger(__name__)
 
 # Configuration
 TOPIC_CRAWL = 'my-topic'
+TOPIC_LOG = 'my-log'
 BOOTSTRAP_SERVERS = ['host.docker.internal:19092']
 GROUP_ID = 'simple-consumer'
 
@@ -75,9 +76,9 @@ def process_message(message_value: dict):
         logger.warning("Message processing failed")
         return False
 
-def send_message_back(producer: KafkaProducer, original_message):
+def send_message(producer: KafkaProducer, topic:str, message: dict):
     """Send message back to topic on processing failure"""
-    producer.send(TOPIC_NAME, value=original_message.value)
+    producer.send(topic, value=message)
     producer.flush()  # Ensure message is sent
 
 def run_cycle(consumer: KafkaConsumer, producer: KafkaProducer):
@@ -95,12 +96,15 @@ def run_cycle(consumer: KafkaConsumer, producer: KafkaProducer):
     consumer.unsubscribe()
     
     # Step 5: Process the message
+    send_message(producer, TOPIC_LOG, {**message.value, "details": "process: init"})
     success = process_message(message.value)
     
     if not success:
-        send_message_back(producer, message)
-        logger.info("Cycle completed - message sent back for retry")
-        
+        # TODO how to log why?
+        send_message(producer, TOPIC_LOG, {**message.value, "details": "process: failed"})
+        return False
+    
+    send_message(producer, TOPIC_LOG, {**message.value, "details": "process: successed"})
     return True
 
 def cleanup(consumer, producer):
