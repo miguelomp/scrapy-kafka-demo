@@ -1,5 +1,8 @@
 .env
 __pycache__
+*.pid
 
 redpanda/config/*
 redpanda/data/*
+
+node/vpn/*
