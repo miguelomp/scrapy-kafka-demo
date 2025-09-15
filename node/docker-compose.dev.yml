@@ -19,6 +19,8 @@ services:
       - ./scrapyd/items:/var/lib/scrapyd/items
       - ./scrapyd/dbs:/var/lib/scrapyd/dbs
       - ./scrapyd/eggs:/src/eggs
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
   consumer:
     image: ghcr.io/astral-sh/uv:python3.10-alpine
     tty: true
