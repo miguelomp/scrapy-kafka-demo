@@ -1,0 +1,4 @@
+.env
+
+redpanda/config/*
+redpanda/data/*
