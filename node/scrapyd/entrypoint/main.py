@@ -10,7 +10,7 @@ logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(
 logger = logging.getLogger(__name__)
 
 # Configuration
-TOPIC_NAME = 'my-topic'
+TOPIC_CRAWL = 'my-topic'
 BOOTSTRAP_SERVERS = ['host.docker.internal:19092']
 GROUP_ID = 'simple-consumer'
 
@@ -86,7 +86,7 @@ def run_cycle(consumer: KafkaConsumer, producer: KafkaProducer):
     logger.info("Starting new cycle")
     
     # Step 2: Subscribe
-    consumer.subscribe([TOPIC_NAME])
+    consumer.subscribe([TOPIC_CRAWL])
         
     # Step 3: Wait for 1 message
     message = wait_for_message(consumer)
@@ -125,7 +125,7 @@ def main():
         consumer.close()
         return
         
-    logger.info(f"Processing messages from topic: {TOPIC_NAME}")
+    logger.info(f"Processing messages from topic: {TOPIC_CRAWL}")
     logger.info("Press Ctrl+C to stop")
     
     try:
