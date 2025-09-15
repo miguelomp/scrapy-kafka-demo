@@ -1,0 +1,33 @@
+services:
+  vpn:
+    # README
+    # set provider name, user and pass on ./.env file check out ./template.env
+    # also download to ./vpn certs provided by you vpn, it should have 
+    #   ca.crt
+    #   clien.crt
+    #   client.key
+    #   openvpn.ovpn
+    image: qmcgaw/gluetun
+    container_name: vpn
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    ports:
+    # README
+    # if need to access something in the network from other containers
+    # when using network_mode: container:vpn
+    # then add those port here
+      - 8888:8888/tcp # HTTP proxy
+      - 8388:8388/tcp # Shadowsocks
+      - 8388:8388/udp # Shadowsocks
+    volumes:
+      - ./vpn:/gluetun
+    environment:
+      - VPN_SERVICE_PROVIDER=${OPENVPN_PROVIDER:?OPENVPN_PROVIDER not set}
+      - VPN_TYPE=openvpn
+      - OPENVPN_USER=${OPENVPN_USER:?OPENVPN_USER not set}
+      - OPENVPN_PASSWORD=${OPENVPN_PASSWORD:?OPENVPN_PASSWORD not set}
+      - SERVER_COUNTRIES="United States"
+      - TZ=UTC
+
