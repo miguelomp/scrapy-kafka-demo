@@ -45,14 +45,14 @@ def wait_for_message(consumer: KafkaConsumer):
     logger.info("Waiting for message...")
 
     while True:
-        message = consumer.poll(timeout_ms=10_000, max_records=1, update_offsets=True)
-        if not message:
+        records = consumer.poll(timeout_ms=10_000, max_records=1, update_offsets=True)
+        if not records:
             continue
         consumer.commit()
-        logger.info(message)
-        _, records = message.popitem()
-        if records:
-            return records.pop()
+        logger.info(records)
+        _, messages = records.popitem()
+        if messages:
+            return messages.pop()
 
     
 
