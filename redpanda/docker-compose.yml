@@ -10,7 +10,7 @@ services:
       - --schema-registry-addr internal://0.0.0.0:8081,external://0.0.0.0:18081
       - --rpc-addr             redpanda:33145
       # advertise
-      - --advertise-kafka-addr      internal://redpanda:9092,external://${EXTERNAL_IP:?EXTERNAL_IP not set}:8080
+      - --advertise-kafka-addr      internal://redpanda:9092,external://${EXTERNAL_IP:?EXTERNAL_IP not set}:19092
       - --advertise-pandaproxy-addr internal://redpanda:8082,external://${EXTERNAL_IP:?EXTERNAL_IP not set}:18082
       - --advertise-rpc-addr redpanda:33145
       # Tells Seastar (the framework Redpanda uses under the hood) to use 1 core on the system.
@@ -22,7 +22,7 @@ services:
       - ./data:/var/lib/redpanda/data
       - ./config:/etc/redpanda
     ports:
-      - 18082:18082
+      - 19092:19092
     expose:
       - 18081
       - 18082
