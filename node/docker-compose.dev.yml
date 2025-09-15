@@ -25,6 +25,7 @@ services:
     volumes:
       - ./consumer:/consumer
     command: 
+      - sh
       - -c
       - |
         cd /consumer
