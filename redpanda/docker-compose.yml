@@ -1,0 +1,53 @@
+services:
+  redpanda:
+    restart: always
+    command:
+      - redpanda
+      - start
+      # config ports
+      - --kafka-addr           internal://0.0.0.0:9092,external://0.0.0.0:19092
+      - --pandaproxy-addr      internal://0.0.0.0:8082,external://0.0.0.0:18082
+      - --schema-registry-addr internal://0.0.0.0:8081,external://0.0.0.0:18081
+      - --rpc-addr             redpanda:33145
+      # advertise
+      - --advertise-kafka-addr      internal://redpanda:9092,external://${EXTERNAL_IP:?EXTERNAL_IP not set}:8080
+      - --advertise-pandaproxy-addr internal://redpanda:8082,external://${EXTERNAL_IP:?EXTERNAL_IP not set}:18082
+      - --advertise-rpc-addr redpanda:33145
+      # Tells Seastar (the framework Redpanda uses under the hood) to use 1 core on the system.
+      - --smp 1
+      - --default-log-level=info
+    image: docker.redpanda.com/redpandadata/redpanda:v24.1.5
+    # create set owner to 101:101
+    volumes:
+      - ./data:/var/lib/redpanda/data
+      - ./config:/etc/redpanda
+    ports:
+      - 18082:18082
+    expose:
+      - 18081
+      - 18082
+      - 19092
+      - 9644
+  redpanda-dashboard:
+    restart: always
+    image: docker.redpanda.com/redpandadata/console:v2.6.0
+    entrypoint: /bin/sh
+    command: -c 'echo "$$CONSOLE_CONFIG_FILE" > /tmp/config.yml; /app/console'
+    environment:
+      CONFIG_FILEPATH: /tmp/config.yml
+      CONSOLE_CONFIG_FILE: |
+        kafka:
+          brokers: ["redpanda:9092"]
+          schemaRegistry:
+            enabled: true
+            urls: ["http://redpanda:8081"]
+        redpanda:
+          adminApi:
+            enabled: true
+            urls: ["http://redpanda:9644"]
+    ports:
+      - 8080:8080
+    expose:
+      - 8080
+    depends_on:
+      - redpanda
