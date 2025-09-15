@@ -1,6 +1,158 @@
-def main():
-    print("Hello from entrypoint!")
+#!/usr/bin/env python3
 
+from kafka import KafkaConsumer, KafkaProducer
+import logging
+import time
+import json
+import random
+# Set up logging
+logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
+logger = logging.getLogger(__name__)
+
+# Configuration
+TOPIC_NAME = 'my-topic'
+BOOTSTRAP_SERVERS = ['host.docker.internal:19092']
+GROUP_ID = 'simple-consumer'
+
+def create_consumer():
+    """Step 1: Create Kafka consumer"""
+    consumer = KafkaConsumer(
+        bootstrap_servers=BOOTSTRAP_SERVERS,
+        group_id=GROUP_ID,
+        auto_offset_reset='earliest',
+        enable_auto_commit=False,  # Manual commit for precise control
+        value_deserializer=lambda x: json.loads(x.decode('utf-8')),
+        consumer_timeout_ms=5_000,  # 5 second timeout
+        api_version=(3, 9),
+        
+    )
+
+    return consumer
+
+def create_producer():
+    """Create Kafka producer for sending messages back on failure"""
+    producer = KafkaProducer(
+            bootstrap_servers=BOOTSTRAP_SERVERS,
+            value_serializer=lambda x: json.dumps(x, ensure_ascii=False).encode('utf-8'),
+            enable_idempotence=True,
+            api_version=(3, 9),
+        )
+    return  producer
+
+
+def wait_for_message(consumer: KafkaConsumer):
+    """Step 3: Wait for exactly 1 message"""
+    logger.info("Waiting for message...")
+
+    while True:
+        message = consumer.poll(timeout_ms=10_000, max_records=1, update_offsets=True)
+        if not message:
+            continue
+        consumer.commit()
+        logger.info(message)
+        _, records = message.popitem()
+        if records:
+            return records.pop()
+
+    
+
+def process_message(message_value: dict):
+    """Step 5: Process the message (simulate long process)"""
+    logger.info("Starting message processing...")
+    
+    # Simulate long processing time
+    time.sleep(random.randint(5, 20))  # Simulate 3 second processing
+    
+    # Your actual processing logic goes here
+    # For demo, we'll simulate success/failure
+    
+    success = random.random() > 0.3  # 70% success rate
+    
+    if success:
+        logger.info("Message processed successfully")
+        return True
+    else:
+        logger.warning("Message processing failed")
+        return False
+
+def send_message_back(producer: KafkaProducer, original_message):
+    """Send message back to topic on processing failure"""
+    producer.send(TOPIC_NAME, value=original_message.value)
+    producer.flush()  # Ensure message is sent
+
+def run_cycle(consumer: KafkaConsumer, producer: KafkaProducer):
+    """Run one complete cycle of the process"""
+    logger.info("="*50)
+    logger.info("Starting new cycle")
+    
+    # Step 2: Subscribe
+    consumer.subscribe([TOPIC_NAME])
+        
+    # Step 3: Wait for 1 message
+    message = wait_for_message(consumer)
+        
+    # Step 4: Unsubscribe when message is read
+    consumer.unsubscribe()
+    
+    # Step 5: Process the message
+    success = process_message(message.value)
+    
+    if not success:
+        send_message_back(producer, message)
+        logger.info("Cycle completed - message sent back for retry")
+        
+    return True
+
+def cleanup(consumer, producer):
+    """Clean shutdown"""
+    if consumer:
+        consumer.close()
+    if producer:
+        producer.close()
+    logger.info("Consumer stopped")
+
+def main():
+    """Main function - Step 1: Consumer creation and continuous cycling"""
+    logger.info("Starting Simple Kafka Consumer")
+    
+    # Step 1: Create consumer and producer
+    consumer = create_consumer()
+    if not consumer:
+        return
+        
+    producer = create_producer()
+    if not producer:
+        consumer.close()
+        return
+        
+    logger.info(f"Processing messages from topic: {TOPIC_NAME}")
+    logger.info("Press Ctrl+C to stop")
+    
+    try:
+        cycle_count = 0
+        cycle_cont_error = 0
+        while True:
+            cycle_count += 1
+            logger.info(f"\n🔄 Cycle #{cycle_count}")
+            
+            if not run_cycle(consumer, producer):
+                cycle_cont_error += 1
+                logger.error(f"Cycle failed, try {cycle_cont_error}...")
+                if cycle_cont_error > 10:
+                    logger.error("Cycle failed, stopping...")
+                    break
+                continue
+                
+            # Small delay between cycles
+            time.sleep(1)
+            cycle_cont_error = 0
+            
+    except KeyboardInterrupt:
+        logger.info("\nInterrupted by user")
+    except Exception as e:
+        logger.error(f"Unexpected error: {e}")
+    finally:
+        cleanup(consumer, producer)
 
 if __name__ == "__main__":
     main()
