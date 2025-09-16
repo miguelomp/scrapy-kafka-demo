@@ -6,3 +6,4 @@ redpanda/config/*
 redpanda/data/*
 
 node/vpn/*
+node/cicd/*
