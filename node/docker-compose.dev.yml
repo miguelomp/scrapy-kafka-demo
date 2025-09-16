@@ -1,6 +1,7 @@
 services:
   scrapyd:
     image: ghcr.io/astral-sh/uv:python3.10-alpine
+    user: ${UIDGID:?UIDGID not set}
     ports:
       - 6800:6800
     command:
@@ -23,6 +24,7 @@ services:
       - "host.docker.internal:host-gateway"
   consumer:
     image: ghcr.io/astral-sh/uv:python3.10-alpine
+    user: ${UIDGID:?UIDGID not set}
     tty: true
     volumes:
       - ./consumer:/consumer
