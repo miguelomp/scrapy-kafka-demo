@@ -1,0 +1,14 @@
+name: Deploy Scrapy Projects
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  deploy:
+    strategy:
+      matrix:
+        target: ${{ fromJSON(vars.LAPTOPS) }}
+    runs-on: [self-hosted, ${{ matrix.target }}]
+    steps:
+      - uses: actions/checkout@v3
+      - run: docker ps
