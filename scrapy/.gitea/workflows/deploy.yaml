@@ -19,3 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v3
       - run: docker ps
+      - run: curl -LsSf https://astral.sh/uv/install.sh | sh
+      - run: cd src
+      - run: uv sync
+      - run: uv run scrapyd-deploy
