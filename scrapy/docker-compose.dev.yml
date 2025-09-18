@@ -1,0 +1,18 @@
+services:
+  consumer:
+    image: ghcr.io/astral-sh/uv:python3.10-alpine
+    user: ${UIDGID:?UIDGID not set}
+    tty: true
+    volumes:
+      - ./src:/src
+      - ./.uvcache:/.cache/uv
+    command: 
+      - sh
+      - -c
+      - |
+        cd /src
+        uv init
+        uv sync
+
+        source .venv/bin/activate
+        tail -f /dev/null
