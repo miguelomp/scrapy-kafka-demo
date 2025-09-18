@@ -1,0 +1,19 @@
+{
+    "name": "dev-scrapy",
+    "image": "ghcr.io/astral-sh/uv:python3.10-alpine",
+    "onCreateCommand": "uv sync",
+    "customizations": {
+        "vscode": {
+            "extensions": [
+                "ms-python.python",
+                "ms-python.pylint",
+                "ms-python.isort",
+                "ms-python.black-formatter"
+            ],
+            "settings": {
+                "python.terminal.activateEnvInCurrentTerminal": true,
+                "python.defaultInterpreterPath": ".venv/bin/python"
+            }
+        }
+    }
+}
