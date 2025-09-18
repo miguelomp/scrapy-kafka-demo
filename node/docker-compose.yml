@@ -18,6 +18,7 @@ services:
     # if need to access something in the network from other containers
     # when using network_mode: container:vpn
     # then add those port here
+      - 6800:6800/tcp # scrapyd HTTP proxy
       - 8888:8888/tcp # HTTP proxy
       - 8388:8388/tcp # Shadowsocks
       - 8388:8388/udp # Shadowsocks
@@ -30,6 +31,30 @@ services:
       - OPENVPN_PASSWORD=${OPENVPN_PASSWORD:?OPENVPN_PASSWORD not set}
       - SERVER_COUNTRIES="United States"
       - TZ=UTC
+  scrapyd:
+    image: ghcr.io/astral-sh/uv:python3.10-alpine
+    user: ${UIDGID:?UIDGID not set}
+    command:
+      - sh
+      - -c
+      - |
+        cd /entrypoint
+        uv sync
+
+        source .venv/bin/activate
+        scrapyd
+    volumes:
+      - ./scrapyd/.uvcache:/.cache/uv
+      - ./scrapyd/entrypoint:/entrypoint
+      - ./scrapyd/conf:/etc/scrapyd/conf.d
+      - ./scrapyd/logs:/var/lib/scrapyd/logs
+      - ./scrapyd/items:/var/lib/scrapyd/items
+      - ./scrapyd/dbs:/var/lib/scrapyd/dbs
+      - ./scrapyd/eggs:/src/eggs
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - vpn
   gitea-runner:
     image: docker.io/gitea/act_runner:nightly
     environment:
