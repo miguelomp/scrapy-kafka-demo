@@ -16,11 +16,14 @@ jobs:
           - scrapyd-1
           - scrapyd-2
     runs-on: [ ubuntu-latest, "${{ matrix.target }}"]
+    defaults:
+      run:
+        working-directory: ./scrapy/src
     steps:
       - uses: actions/checkout@v3
+      - run: ls -la
       - run: docker ps
       - run: curl -LsSf https://astral.sh/uv/install.sh | sh
-      - run: cd scrapy/src
       - run: ls -la
       - run: uv sync
       - run: uv run scrapyd-deploy 
